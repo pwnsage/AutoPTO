@@ -1,0 +1,34 @@
+/* Основные параметры страницы А4 */
+.aosr-page {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 11pt; 
+    line-height: 1.25; 
+    width: 210mm;
+    min-height: 297mm;
+    height: max-content; 
+    padding: 10mm 15mm 15mm 15mm; 
+    color: #000;
+    box-sizing: border-box;
+    background-color: white;
+}
+
+.line-container { display: flex; flex-direction: column; align-items: center; width: 100%; margin-bottom: 4px; }
+.line-field { width: 100%; border-bottom: 1px solid black; text-align: center; font-size: 11pt; min-height: 1.3em; line-height: 1.1; padding-bottom: 0px; padding-top: 4px; word-break: break-word; }
+.line-caption { font-size: 7.5pt; text-align: center; margin-top: 1px; line-height: 1.1; }
+
+/* Ресайзеры */
+.resizer { width: 5px; background-color: #cbd5e1; cursor: col-resize; z-index: 20; transition: background 0.2s; }
+.resizer:hover, .resizer.active { background-color: #3b82f6; }
+.panel-hidden { display: none !important; }
+
+/* Печать */
+@media print {
+    html, body { background: white !important; height: auto !important; overflow: visible !important; }
+    .no-print { display: none !important; }
+    .preview-container { padding: 0 !important; background: white !important; display: block !important; height: auto !important; overflow: visible !important; }
+    ::-webkit-scrollbar { display: none !important; }
+    .aosr-page { box-shadow: none !important; margin: 0 !important; padding: 10mm 15mm 15mm 15mm !important; width: 100% !important; }
+    .page-break { page-break-after: always !important; break-after: page !important; }
+    body.printing-all #a4-page { display: none !important; }
+    body.printing-all #print-all-container { display: block !important; }
+}
