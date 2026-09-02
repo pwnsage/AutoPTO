@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор АОСР - СН РК 1.03-00-2022</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .act-drag-over { border-top-color: #60a5fa !important; }
+        .folder-drag-over { background-color: #475569 !important; border-color: #fbbf24 !important; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex h-screen overflow-hidden">
+
+    <!-- Панель управления (Activity Bar) -->
+    <div class="w-14 bg-slate-900 flex flex-col items-center py-4 gap-4 z-30 no-print flex-shrink-0 shadow-lg border-r border-slate-950">
+        <button onclick="window.toggleSidebar()" class="p-2 text-2xl hover:bg-slate-700 rounded transition" title="Список актов">📂</button>
+        <button onclick="window.toggleForm()" class="p-2 text-2xl hover:bg-slate-700 rounded transition" title="Настройки">📝</button>
+        <button onclick="window.showGuideModal()" class="p-2 text-2xl hover:bg-slate-700 rounded transition" title="Инструкция и фишки">💡</button>
+    </div>
+
+    <!-- Сайдбар со списком актов -->
+    <aside id="sidebar-panel" class="bg-slate-800 text-white flex flex-col no-print flex-shrink-0" style="width: 288px;">
+        <div class="p-4 border-b border-slate-700">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="font-bold text-lg">Список актов</h2>
+                <button onclick="window.toggleSidebar()" class="text-slate-400 hover:text-white text-sm">✕</button>
+            </div>
+            <div class="flex gap-2 mb-2">
+                <button id="add-act-btn" class="flex-1 bg-green-600 hover:bg-green-700 text-xs py-2 px-2 rounded transition font-bold shadow">+ Акт</button>
+                <button id="add-folder-btn" class="flex-1 bg-amber-600 hover:bg-amber-700 text-xs py-2 px-2 rounded transition font-bold shadow text-white">+ Папка</button>
+            </div>
+            <button onclick="window.deleteActsBatchModal()" class="w-full bg-red-700 hover:bg-red-600 text-xs py-1.5 px-2 rounded transition font-bold shadow text-white flex items-center justify-center gap-1">
+                🗑️ Удалить акты (пачкой)
+            </button>
+        </div>
+        <nav id="acts-list" class="flex-1 overflow-y-auto p-2 pb-10"></nav>
+        
+        <!-- НИЖНЯЯ ПАНЕЛЬ МЕНЮ -->
+        <div class="p-4 border-t border-slate-700 flex flex-col gap-2 bg-slate-800 z-10">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="window.printCurrentAct()" class="bg-blue-600 hover:bg-blue-500 text-xs py-2 rounded transition font-bold text-white shadow">📄 PDF (Текущий)</button>
+                <button onclick="window.printAllActs()" class="bg-indigo-600 hover:bg-indigo-500 text-xs py-2 rounded transition font-bold text-white shadow">📑 PDF (Все)</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="window.exportCurrentToWord()" class="bg-sky-700 hover:bg-sky-600 text-xs py-2 rounded transition font-bold text-white shadow">📝 Word (Текущий)</button>
+                <button onclick="window.exportAllToWord()" class="bg-violet-700 hover:bg-violet-600 text-xs py-2 rounded transition font-bold text-white shadow">📚 Word (Все)</button>
+            </div>
+            <button onclick="window.showGuideModal()" class="w-full bg-amber-600 hover:bg-amber-500 text-xs py-2.5 rounded transition font-bold text-white shadow flex items-center justify-center gap-1.5 mt-1">
+                💡 Инструкция и фишки
+            </button>
+            
+            <!-- БЛОК ОБРАТНОЙ СВЯЗИ -->
+            <div class="mt-2 border border-slate-600 rounded p-2 text-center bg-slate-800 shadow-sm">
+                <div class="text-[10px] text-slate-400 leading-tight mb-2">Нашли ошибку или есть идея?</div>
+                <div class="flex flex-col gap-2">
+                    <a href="https://wa.me/77758244492" target="_blank" class="text-xs font-bold text-green-500 hover:text-green-400 flex items-center justify-center gap-1 transition">
+                        WhatsApp
+                    </a>
+                    <a href="mailto:pwnsage@outlook.com" class="text-[11px] font-bold text-blue-400 hover:text-blue-300 transition">
+                        pwnsage@outlook.com
+                    </a>
+                </div>
+            </div>
+
+            <!-- БЛОК ДОНАТА KASPI -->
+            <div class="mt-1 border border-slate-600 rounded p-2 text-center bg-slate-700/50 shadow-sm relative">
+                <div class="text-[10px] text-slate-300 leading-tight mb-1">Полезный инструмент?</div>
+                <div class="text-xs font-bold text-[#f14635] flex items-center justify-center gap-1 mb-1">
+                    Поддержать проект (Kaspi)
+                </div>
+                <div class="text-sm font-black text-white tracking-wider cursor-text select-all" title="Нажмите, чтобы скопировать">8 775 824 44 92</div>
+            </div>
+        </div>
+    </aside>
+
+    <div id="resizer-sidebar" class="resizer no-print"></div>
+
+    <!-- Панель настройки (Форма) -->
+    <section id="form-panel" class="bg-white shadow-xl overflow-y-auto p-6 no-print border-r relative z-10 flex-shrink-0" style="width: 400px;">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-xl font-bold text-blue-800 uppercase">Настройка</h1>
+            <div class="flex gap-2">
+                <button type="button" onclick="window.clearAllFields()" class="bg-red-100 text-red-700 hover:bg-red-200 px-3 py-2 rounded cursor-pointer text-xs font-bold transition flex items-center shadow-sm">
+                    🧹 Очистить
+                </button>
+                <label class="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 px-3 py-2 rounded cursor-pointer text-xs font-bold transition flex items-center shadow-sm">
+                    Импорт PDF
+                    <input type="file" id="pdf-upload" accept="application/pdf" class="hidden">
+                </label>
+                <button onclick="window.toggleForm()" class="text-slate-400 hover:text-slate-800 text-sm font-bold">✕</button>
+            </div>
+        </div>
+        
+        <form id="aosr-form" class="space-y-6">
+            <details class="group border-b pb-4" open>
+                <summary class="font-semibold cursor-pointer text-gray-700 uppercase text-sm tracking-wider outline-none">Глобальные настройки</summary>
+                <div class="grid gap-3 mt-4 text-sm text-slate-700">
+                    <div>
+                        <div class="font-bold mb-1">Город:</div>
+                        <input type="text" name="city" placeholder="напр. Уральск" class="config-field p-2 border rounded w-full">
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">Тип акта (Приложение):</div>
+                        <select name="act_type" class="config-field p-2 border rounded w-full bg-white cursor-pointer shadow-sm">
+                            <option value="D">СН РК 1.03-00-2022 - ПРИЛОЖЕНИЕ Д</option>
+                            <option value="E">СН РК 1.03-00-2022 - ПРИЛОЖЕНИЕ Е</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">Объект:</div>
+                        <textarea name="object_name" placeholder="Место расположения объекта" class="config-field p-2 border rounded w-full h-16"></textarea>
+                    </div>
+                    <div class="font-bold mt-2">Комиссия (ФИО, приказ):</div>
+                    <textarea name="contractor_rep" placeholder="Подрядчик" class="config-field p-2 border rounded w-full h-12"></textarea>
+                    <textarea name="tech_super_rep" placeholder="Технадзор" class="config-field p-2 border rounded w-full h-12"></textarea>
+                    <textarea name="author_super_rep" placeholder="Авторский надзор" class="config-field p-2 border rounded w-full h-12"></textarea>
+                    <textarea name="other_reps" placeholder="Дополнительно" class="config-field p-2 border rounded w-full h-12"></textarea>
+                    
+                    <div class="font-bold mt-2 text-blue-800">ФИО для подписи (внизу акта):</div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <div class="font-semibold text-slate-600 mb-0.5">Подрядчик:</div>
+                            <input type="text" name="contractor_sign_name" placeholder="Иванов И.И." class="config-field p-1.5 border rounded w-full">
+                        </div>
+                        <div>
+                            <div class="font-semibold text-slate-600 mb-0.5">Технадзор:</div>
+                            <input type="text" name="tech_super_sign_name" placeholder="Петров П.П." class="config-field p-1.5 border rounded w-full">
+                        </div>
+                        <div>
+                            <div class="font-semibold text-slate-600 mb-0.5">Автор. надзор:</div>
+                            <input type="text" name="author_super_sign_name" placeholder="Сидоров С.С." class="config-field p-1.5 border rounded w-full">
+                        </div>
+                        <div>
+                            <div class="font-semibold text-slate-600 mb-0.5">Дополнительно:</div>
+                            <input type="text" name="other_sign_name" placeholder="Алексеев А.А." class="config-field p-1.5 border rounded w-full">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="font-bold mb-1 mt-2">Выполнил работы:</div>
+                        <input type="text" name="contractor_org" placeholder="Наименование организации" class="config-field p-2 border rounded w-full">
+                    </div>
+                </div>
+            </details>
+
+            <details class="group border-b pb-4" open>
+                <summary class="font-semibold cursor-pointer text-gray-700 uppercase text-sm tracking-wider outline-none">Данные акта</summary>
+                <div class="grid gap-3 mt-4 text-sm text-slate-700">
+                    <div class="flex gap-2">
+                        <div class="w-1/3">
+                            <div class="font-bold mb-1">Акт №:</div>
+                            <input type="text" name="act_number" placeholder="Акт №" class="act-field p-2 border rounded w-full">
+                        </div>
+                        <div class="flex-1">
+                            <div class="font-bold mb-1">Дата:</div>
+                            <input type="date" name="act_date" class="act-field p-2 border rounded w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">1. Работы:</div>
+                        <textarea name="work_name" placeholder="Наименование скрытых работ" class="act-field p-2 border rounded w-full h-16"></textarea>
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">2. ПСД (шифр, листы):</div>
+                        <textarea name="project_doc" placeholder="Организация, шифр проекта, листы" class="act-field p-2 border rounded w-full h-16"></textarea>
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">3. Материалы:</div>
+                        <textarea name="materials" placeholder="Материалы, сертификаты, CT-KZ" class="act-field p-2 border rounded w-full h-16"></textarea>
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">Доп. документы:</div>
+                        <textarea name="additional_docs" placeholder="Исполнительные схемы..." class="act-field p-2 border rounded w-full h-16"></textarea>
+                    </div>
+                    <div class="app-e-only">
+                        <div class="font-bold mb-1 text-amber-600" title="Только для ПРИЛОЖЕНИЯ Е">Скрытые работы (Прил. Е):</div>
+                        <textarea name="hidden_works" placeholder="Освидетельствованы скрытые работы..." class="act-field p-2 border rounded w-full h-12"></textarea>
+                    </div>
+                    <div class="app-e-only">
+                        <div class="font-bold mb-1 text-amber-600" title="Только для ПРИЛОЖЕНИЯ Е">Заключения лаборатории (Прил. Е):</div>
+                        <input type="text" name="docs_lab" placeholder="Отсутствует" class="act-field p-2 border rounded w-full" value="Отсутствует">
+                    </div>
+                    <div class="app-e-only">
+                        <div class="font-bold mb-1 text-amber-600" title="Только для ПРИЛОЖЕНИЯ Е">Качество сварных соед. (Прил. Е):</div>
+                        <input type="text" name="docs_weld" placeholder="отсутствуют" class="act-field p-2 border rounded w-full" value="отсутствуют">
+                    </div>
+                    <div class="app-e-only">
+                        <div class="font-bold mb-1 text-amber-600" title="Только для ПРИЛОЖЕНИЯ Е">5. Испытания и опробования (Прил. Е):</div>
+                        <input type="text" name="tests" placeholder="Отсутствует" class="act-field p-2 border rounded w-full" value="Отсутствует">
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">Отклонения:</div>
+                        <input type="text" name="deviations" placeholder="Укажите отклонения" class="act-field p-2 border rounded w-full" value="Отсутствуют">
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1">5. Сроки производства:</div>
+                        <div class="flex gap-2">
+                            <input type="date" name="date_start" class="act-field p-2 border rounded w-full">
+                            <input type="date" name="date_end" class="act-field p-2 border rounded w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-bold mb-1 mt-2">Разрешаются работы по:</div>
+                        <textarea name="next_work" placeholder="Наименование последующих работ" class="act-field p-2 border rounded w-full h-16"></textarea>
+                        <label class="flex items-center gap-2 mt-1.5 p-1.5 bg-blue-50 border border-blue-200 rounded cursor-pointer hover:bg-blue-100 transition">
+                            <input type="checkbox" name="auto_transfer_next_work" class="act-field w-4 h-4 text-blue-600 rounded cursor-pointer">
+                            <span class="text-xs font-semibold text-blue-800">Переносить эти работы в п.1 следующего акта</span>
+                        </label>
+                    </div>
+                </div>
+            </details>
+        </form>
+    </section>
+
+    <div id="resizer-form" class="resizer no-print"></div>
+
+    <!-- Область предпросмотра -->
+    <main class="flex-1 bg-gray-200 overflow-y-auto p-10 flex justify-center items-start preview-container relative">
+        <article id="template-D" class="bg-white shadow-2xl aosr-page relative template-act">
+            <div style="text-align: right;" class="text-right text-[8.5pt] leading-tight mb-2">СН РК 1.03-00-2022<br>ПРИЛОЖЕНИЕ Д<br>(обязательное)</div>
+            <div class="text-center font-bold text-[11pt] mb-2 uppercase">Акт № <span data-output="act_number" class="border-b border-black min-w-[50px] inline-block text-center font-normal"></span><br>освидетельствования скрытых работ</div>
+            
+            <table class="w-full mb-2" style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td align="left" style="width: 50%; text-align: left; vertical-align: bottom;">
+                        г. <span data-output="city" class="border-b border-black inline-block min-w-[120px] text-center px-1"></span>
+                    </td>
+                    <td align="right" style="width: 50%; text-align: right; vertical-align: bottom;">
+                        <span data-output="act_date" class="border-b border-black inline-block min-w-[110px] text-center px-1"></span> года
+                    </td>
+                </tr>
+            </table>
+            
+            <div class="line-container mt-2"><div class="line-field" data-output="object_name"></div><div class="line-caption">(наименование и место расположения объекта)</div></div>
+            <div class="mt-1.5 mb-0.5">Мы, нижеподписавшиеся:</div>
+            <div class="mb-0.5">представителя подрядчика (генподрядчика) работ</div>
+            <div class="line-container"><div class="line-field" data-output="contractor_rep"></div><div class="line-caption">(фамилия, имя, отчество, организация, должность)</div></div>
+            <div class="mb-0.5 mt-0.5">представителя технического надзора заказчика</div>
+            <div class="line-container"><div class="line-field" data-output="tech_super_rep"></div><div class="line-caption">(фамилия, имя, отчество, организация, должность)</div></div>
+            <div class="mb-0.5 mt-0.5">представителя авторского надзора</div>
+            <div class="line-container"><div class="line-field" data-output="author_super_rep"></div><div class="line-caption">(фамилия, имя, отчество, организация, должность)</div></div>
+            <div class="mb-0.5 mt-0.5">а также представителей, дополнительно участвующих:</div>
+            <div class="line-container"><div class="line-field" data-output="other_reps"></div><div class="line-caption">(фамилия, имя, отчество, организация, должность)</div></div>
+            
+            <div class="mb-0.5 mt-1.5">Произвела осмотр работ, выполненных</div>
+            <div class="line-container"><div class="line-field" data-output="contractor_org"></div><div class="line-caption">(наименование подрядчика (генподрядчика)</div></div>
+            
+            <div class="mt-1 mb-0.5">и составила настоящий акт о нижеследующем:</div>
+            <div class="mb-0.5">1. К освидетельствованию предъявлены следующие работы</div>
+            <div class="line-container"><div class="line-field" data-output="work_name"></div><div class="line-caption">(наименование скрытых работ)</div></div>
+            
+            <div class="mb-0.5 mt-1">2. Работы выполнены по проектно-сметной документации</div>
+            <div class="line-container"><div class="line-field" data-output="project_doc"></div><div class="line-caption">(шифр проекта, № чертежей)</div></div>
+            
+            <div class="mb-0.5 mt-1">3. При выполнении работ применены:</div>
+            <div class="line-container"><div class="line-field" data-output="materials"></div><div class="line-caption">(материалы, сертификаты, CT-KZ)</div></div>
+            
+            <div class="mb-0.5 mt-1.5 leading-tight">Предъявлены следующие дополнительные доказательства соответствия</div>
+            <div class="line-container mt-0.5"><div class="line-field" data-output="additional_docs"></div><div class="line-caption">(исполнительные схемы, заключения лабораторий)</div></div>
+            
+            <div class="mb-0.5 mt-1.5">4. При выполнении работ отсутствуют (или допущены) отклонения</div>
+            <div class="line-container"><div class="line-field" data-output="deviations"></div><div class="line-caption">(при наличии отклонений указывается, кем согласованы)</div></div>
+            
+            <div class="mt-1 flex flex-col gap-y-1">
+                <div class="flex items-baseline gap-x-2">
+                    <span class="whitespace-nowrap">5. Даты: начала работ</span>
+                    <span data-output="date_start" class="border-b border-black inline-block min-w-[140px] text-center px-2"></span>
+                </div>
+                <div class="flex items-baseline gap-x-2">
+                    <span class="whitespace-nowrap pl-14">окончания работ</span>
+                    <span data-output="date_end" class="border-b border-black inline-block min-w-[140px] text-center px-2"></span>
+                </div>
+            </div>
+
+            <div class="text-center font-bold mt-2.5 mb-1 uppercase">Решение комиссии</div>
+            <div class="mb-1 text-justify">Работы выполнены в соответствии с ПСД и требованиями нормативных документов.</div>
+            <div class="mb-0.5">Разрешается производство последующих работ по устройству (монтажу)</div>
+            <div class="line-container"><div class="line-field" data-output="next_work"></div><div class="line-caption">(наименование последующих работ)</div></div>
+            
+            <table class="w-full mt-3" style="border-spacing: 0 4px; border-collapse: separate;">
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Представитель подрядчика</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="contractor_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Технический надзор</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="tech_super_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Авторский надзор</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="author_super_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Дополнительные участники</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="other_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </article>
+
+        <article id="template-E" class="bg-white shadow-2xl aosr-page relative template-act" style="display: none;">
+            <div style="text-align: right;" class="text-right text-[8.5pt] leading-tight mb-2">СН РК 1.03-00-2022<br>ПРИЛОЖЕНИЕ Е<br>(обязательное)</div>
+            <div class="text-center font-bold text-[11pt] mb-2 uppercase">Акт № <span data-output="act_number" class="border-b border-black min-w-[50px] inline-block text-center font-normal"></span><br>промежуточной приемки ответственных конструкций</div>
+            
+            <table class="w-full mb-2" style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td align="left" style="width: 50%; text-align: left; vertical-align: bottom;">
+                        г. <span data-output="city" class="border-b border-black inline-block min-w-[120px] text-center px-1"></span>
+                    </td>
+                    <td align="right" style="width: 50%; text-align: right; vertical-align: bottom;">
+                        <span data-output="act_date" class="border-b border-black inline-block min-w-[110px] text-center px-1"></span> года
+                    </td>
+                </tr>
+            </table>
+            
+            <div class="line-container mt-2"><div class="line-field" data-output="object_name"></div><div class="line-caption">(наименование и место расположения объекта)</div></div>
+            <div class="mt-1 mb-0.5">Мы, нижеподписавшиеся:</div>
+            <div class="mb-0.5">представителя Подрядчика (генподрядчика) работ;</div>
+            <div class="line-container"><div class="line-field" data-output="contractor_rep"></div><div class="line-caption">(фамилия, имя, отчество (при его наличии), организация, должность)</div></div>
+            <div class="mb-0.5 mt-0.5">представителя технического надзора заказчика</div>
+            <div class="line-container"><div class="line-field" data-output="tech_super_rep"></div><div class="line-caption">(фамилия, имя, отчество (при его наличии), организация, должность)</div></div>
+            <div class="mb-0.5 mt-0.5">представителя проектной организации (в случаях осуществления представителями авторского надзора проектной организацией):</div>
+            <div class="line-container"><div class="line-field" data-output="author_super_rep"></div><div class="line-caption">(фамилия, имя, отчество (при его наличии), организация, должность)</div></div>
+            <div class="mb-0.5 mt-0.5">а также представителей, дополнительно участвующих в освидетельствовании:</div>
+            <div class="line-container"><div class="line-field" data-output="other_reps"></div><div class="line-caption">(фамилия, имя, отчество (при его наличии), организация, должность)</div></div>
+            
+            <div class="mb-0.5 mt-1">Произвела осмотр работ, выполненных</div>
+            <div class="line-container"><div class="line-field" data-output="contractor_org"></div><div class="line-caption">(наименование подрядчика (генподрядчика)</div></div>
+            
+            <div class="mt-0.5 mb-0.5">и составила настоящий акт о нижеследующем:</div>
+            <div class="mb-0.5">1. К приемке предъявлены следующие конструкций (системы):</div>
+            <div class="line-container"><div class="line-field" data-output="work_name"></div><div class="line-caption">(перечень и краткая характеристика конструкций)</div></div>
+            
+            <div class="mb-0.5 mt-0.5">2. Работы выполнены по проектно-сметной документации</div>
+            <div class="line-container"><div class="line-field" data-output="project_doc"></div><div class="line-caption">(наименование проектной организации, № чертежей и дата их составления или идентификационные параметры эскиза или записи в журнале авторского надзора)</div></div>
+            
+            <div class="mb-0.5 mt-0.5">3. При выполнении работ применены</div>
+            <div class="line-container"><div class="line-field" data-output="materials"></div><div class="line-caption">(наименование материалов, конструкций, изделий со ссылкой на сертификаты и так далее)</div></div>
+            
+            <div class="mb-0.5 mt-1 leading-tight">Освидетельствованы скрытые работы, входящие в состав конструкций (систем)</div>
+            <div class="line-container mt-0.5"><div class="line-field" data-output="hidden_works"></div><div class="line-caption">(указываются виды скрытых работ и № актов их освидетельствования)</div></div>
+            
+            <div class="mb-0.5 mt-1 leading-tight">4. Предъявлены документы, подтверждающие соответствие работ, конструкций и систем, в том числе:</div>
+            <div class="line-container mt-0.5"><div class="line-field" data-output="additional_docs"></div><div class="line-caption">(даты, номера, фамилия, имя, отчество (при его наличии), должность исполнителя)</div></div>
+
+            <div class="mb-0.5 mt-0.5 leading-tight">заключения строительной лаборатории о фактической прочности бетона</div>
+            <div class="line-container mt-0.5"><div class="line-field" data-output="docs_lab"></div><div class="line-caption">(даты, номера, фамилия, имя, отчество (при его наличии) исполнителя или дата записи в журнале работ)</div></div>
+
+            <div class="mb-0.5 mt-0.5 leading-tight">документы о контроле качества сварных соединений</div>
+            <div class="line-container mt-0.5"><div class="line-field" data-output="docs_weld"></div></div>
+
+            <div class="mb-0.5 mt-0.5 leading-tight">лабораторные журналы, журналы работ и другая необходимая производственная документация, подтверждающая качество выполненных работ</div>
+            
+            <div class="mb-0.5 mt-1 leading-tight">5. Проведены необходимые испытания и опробования</div>
+            <div class="line-container mt-0.5"><div class="line-field" data-output="tests"></div><div class="line-caption">(указываются наименования испытаний, № и даты документов)</div></div>
+
+            <div class="mb-0.5 mt-1">6. При выполнении работ отсутствуют (или допущены) отклонения от проектно-сметной документации</div>
+            <div class="line-container"><div class="line-field" data-output="deviations"></div><div class="line-caption">(при наличии отклонений указываются, кем согласованы, № чертежей и дата согласования)</div></div>
+            
+            <div class="mt-1 flex flex-col gap-y-1">
+                <div class="flex items-baseline gap-x-2">
+                    <span class="whitespace-nowrap">7. Даты: начала работ</span>
+                    <span data-output="date_start" class="border-b border-black inline-block min-w-[140px] text-center px-2"></span>
+                </div>
+                <div class="flex items-baseline gap-x-2">
+                    <span class="whitespace-nowrap pl-14">окончания работ</span>
+                    <span data-output="date_end" class="border-b border-black inline-block min-w-[140px] text-center px-2"></span>
+                </div>
+            </div>
+
+            <div class="text-center font-bold mt-2 mb-0.5 uppercase">Решение комиссии</div>
+            <div class="mb-0.5 text-justify text-[9.5pt]">Предъявленные конструкции (системы) выполнены в соответствии с проектно-сметной документацией и действующими нормативными требованиями стандартами, нормативно-технической документацией (СН РК, СП РК и другие) и считаются принятыми.<br>На основании изложенного:<br>а) разрешается использовать конструкции по назначению или разрешается использование конструкций по назначению с нагружением в пределах 100% от проектной нагрузки; или разрешается полное проектное нагружение при выполнении следующих условий разрешается<br>б) разрешается производство последующих работ:</div>
+            <div class="line-container"><div class="line-field" data-output="next_work"></div><div class="line-caption">(наименование последующих работ и конструкций)</div></div>
+            
+            <table class="w-full mt-2" style="border-spacing: 0 3px; border-collapse: separate;">
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Представитель Технического надзора заказчика</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="tech_super_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Представитель подрядчика (генподрядчика)</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="contractor_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Представитель авторского надзора</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="author_super_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="w-5/12 align-bottom pr-2 leading-tight">Дополнительные участники</td>
+                    <td class="w-7/12 align-bottom">
+                        <div class="flex items-end gap-2">
+                            <div class="w-24 border-b border-black h-3.5"></div>
+                            <div class="flex-1 border-b border-black text-center font-normal min-h-[1.2em]" data-output="other_sign_name"></div>
+                        </div>
+                        <div class="flex justify-between text-[7pt] text-center mt-[1px]">
+                            <span class="w-24 text-center">(подпись)</span>
+                            <span class="flex-1 text-center">(Ф.И.О.)</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </article>
+        <div id="print-all-container" style="display: none; width: 100%;"></div>
+    </main>
+
+    <div id="resizer-pdf" class="resizer no-print panel-hidden"></div>
+
+    <section id="pdf-section" class="bg-slate-50 flex flex-col panel-hidden no-print shadow-inner z-20 flex-shrink-0" style="width: 500px;">
+        <div class="p-2 border-b border-slate-300 bg-slate-200 flex justify-between items-center">
+            <span class="font-bold text-slate-700 text-sm truncate px-2" id="pdf-filename">Проект.pdf</span>
+            <button onclick="window.closePdf()" class="text-slate-600 hover:text-red-600 font-bold px-3 py-1 bg-white rounded border border-slate-300">✕ Закрыть</button>
+        </div>
+        <iframe id="pdf-iframe" class="flex-1 w-full h-full border-none"></iframe>
+    </section>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

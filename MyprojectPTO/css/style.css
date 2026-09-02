@@ -1,0 +1,64 @@
+/* Основные параметры страницы А4 */
+.aosr-page {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 10pt; 
+    line-height: 1.18; 
+    width: 210mm;
+    min-height: 297mm;
+    height: max-content; 
+    padding: 8mm 12mm 10mm 12mm; 
+    color: #000;
+    box-sizing: border-box;
+    background-color: white;
+}
+
+.line-container { display: flex; flex-direction: column; align-items: center; width: 100%; margin-bottom: 2px; }
+.line-field { width: 100%; border-bottom: 1px solid black; text-align: center; font-size: 10pt; min-height: 1.2em; line-height: 1.1; padding-bottom: 0px; padding-top: 2px; word-break: break-word; }
+.line-caption { font-size: 7.5pt; text-align: center; margin-top: 1px; line-height: 1.0; }
+
+/* Ресайзеры */
+.resizer { width: 5px; background-color: #cbd5e1; cursor: col-resize; z-index: 20; transition: background 0.2s; }
+.resizer:hover, .resizer.active { background-color: #3b82f6; }
+.panel-hidden { display: none !important; }
+
+/* Печать */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 0;
+    }
+    html, body { 
+        background: white !important; 
+        height: 100% !important; 
+        margin: 0 !important; 
+        padding: 0 !important; 
+        overflow: hidden !important; 
+    }
+    .no-print { display: none !important; }
+    .preview-container { 
+        padding: 0 !important; 
+        margin: 0 !important; 
+        background: white !important; 
+        display: block !important; 
+        height: auto !important; 
+        overflow: visible !important; 
+    }
+    ::-webkit-scrollbar { display: none !important; }
+    .aosr-page { 
+        box-shadow: none !important; 
+        margin: 0 auto !important; 
+        padding: 8mm 12mm 10mm 12mm !important; 
+        width: 210mm !important; 
+        height: 297mm !important;
+        max-height: 297mm !important;
+        box-sizing: border-box !important;
+        page-break-after: always !important; 
+        break-after: page !important; 
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        overflow: hidden !important;
+    }
+    .page-break { page-break-after: always !important; break-after: page !important; }
+    body.printing-all .template-act { display: none !important; }
+    body.printing-all #print-all-container { display: block !important; }
+}
